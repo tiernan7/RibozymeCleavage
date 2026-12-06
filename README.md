@@ -43,3 +43,8 @@ python scripts/prepare_data.py
 Then use `ribozyme_cleavage.data.iter_workbooks` and `read_sheet` for pandas access. No sequence-to-function labels or cleavage fractions are inferred by this import. Keep raw measurements immutable; derive assay-specific targets only after checking controls and experimental conditions.
 
 `notebooks/` is for exploration; reusable code goes in `src/ribozyme_cleavage/`. Generated files and checkpoints stay out of version control. The MIT license applies to project code, not necessarily third-party data.
+
+## Notebook guide
+
+- `notebooks/linear_cleavage.ipynb`: original assay reconstruction, frozen embedding geometry, supervised projections, pooling experiments and sigmoid head (preserved for reproducibility).
+- `notebooks/rnafm_native_outputs.ipynb`: standalone frozen-model attention and masked nucleotide compatibility experiments. Reuses the existing RNA-FM checkpoint and IVT targets; no downstream training. The default masked-score window evaluates 32 positions per construct, with a full-sequence option.
