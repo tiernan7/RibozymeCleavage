@@ -34,7 +34,7 @@ export MRNA_BENCH_MODEL_WEIGHTS_PATH="$PWD/.local/mrnabench/weights"
 
 ## Data
 
-See [data documentation](data/README.md). Original measurements are not yet present: Drive currently exposes only the dataset guide. Obtain Supplementary File S3 from https://doi.org/10.1261/rna.080243.124 or recover the previously curated files. Place the curated archives and images in `data/raw/schaffter_cpeb3/` and run:
+See [data documentation](data/README.md). The compiled well-level CSV is checked in; use `from ribozyme_cleavage.data import load_well_results` and call `load_well_results()` from the repository root. Original archives and gel images are located in Drive and linked in the data documentation but are not yet checked in. Place the curated archives and images in `data/raw/schaffter_cpeb3/` and run:
 
 ```bash
 python scripts/prepare_data.py

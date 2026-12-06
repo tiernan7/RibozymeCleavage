@@ -1,19 +1,27 @@
-# CPEB3 dataset
+# CPEB3 measurements
 
-Source: Alperovich, Vasilyeva and Schaffter (2025), RNA 31:633–645, https://doi.org/10.1261/rna.080243.124, Supplementary File S3.
+Source: Alperovich, Vasilyeva and Schaffter (2025), DOI [10.1261/rna.080243.124](https://doi.org/10.1261/rna.080243.124), public Supplementary File S3. The code license does not relicense third-party data.
 
-Expected curated files in raw/schaffter_cpeb3/:
+## Ready-to-read table
 
-| File | Contents |
+`processed/schaffter_cpeb3/Schaffter_CPEB3_qPCR_well_results.csv` is the previously compiled well-level export, preserved as retrieved from Drive. It contains source_workbook, figure, construct, workbook_replicate and instrument-export columns. G1h is G1h* in the paper. These are two constructs, not eight independent sequences. Wells are not independent sequence-level examples. No cleavage fractions, sequences or plasmids are inferred.
+
+```python
+import pandas as pd
+df = pd.read_csv("data/processed/schaffter_cpeb3/Schaffter_CPEB3_qPCR_well_results.csv")
+```
+
+## Original measurements and full CSV exports
+
+The original archives and gels are confirmed present in Drive. Download original files into `raw/schaffter_cpeb3/` and place the CSV export archive in `interim/schaffter_cpeb3/`. Binary contents are not yet committed.
+
+| File | Location |
 |---|---|
-| Schaffter_Fig3C_CPEB3_qPCR.zip | Four original qPCR workbooks, Fig. 3C |
-| Schaffter_FigS11_CPEB3_qPCR.zip | Four original qPCR workbooks, Fig. S11 |
-| Figure3_G1h_gel.png | Fig. 3B gel |
-| Figure3_G2h_gel.png | Fig. 3B gel |
-| Schaffter_FigS21_CPEB3_gel.zip | Supplemental TIFF gel, Fig. S21 |
+| Schaffter_Fig3C_CPEB3_qPCR.zip | [Drive download page](https://drive.google.com/file/d/1QFyxZ4H0AxqRomdn6pI-f3Ys9SDdIsIP/view) |
+| Schaffter_FigS11_CPEB3_qPCR.zip | [Drive download page](https://drive.google.com/file/d/1_Lt1gRSnO2ulLEooZGWrxjK3QJ_0PrxN/view) |
+| Schaffter_FigS21_CPEB3_gel.zip | [Drive download page](https://drive.google.com/file/d/1yiXbrpBe5clwXrIHrv_vXaqNIzEfPm1F/view) |
+| Figure3_G1h_gel.png | [Drive download page](https://drive.google.com/file/d/1BhaxZ0wTyRjh6jxhnbeXxWVRBvzEKitn/view) |
+| Figure3_G2h_gel.png | [Drive download page](https://drive.google.com/file/d/1iXPOvqyUpJgZZjxZhOLwDCGpz1x8ASQI/view) |
+| Schaffter_CPEB3_CSV_exports.zip | [Drive download page](https://drive.google.com/file/d/1Ak2DOakp6XUP3ebOlBB_AeNMjMfQfJD_/view) |
 
-G1h is G1h* in the paper. These are two constructs, not eight independent sequences. Results and Amplification Data are instrument-export sheets. No sequences or plasmids are included in the curated subset. Do not treat qPCR wells as independent sequence-level training examples.
-
-Status: the Drive guide was recovered but none of the five binary files was visible in Drive search. No original data have been committed. Recover the exact files or obtain S3 from the publication and verify the selection. Raw and derived files are ignored by git until redistribution rights are checked. The project code license does not grant rights to the data.
-
-Run scripts/prepare_data.py to extract each archive into a separate interim directory and generate a SHA-256 manifest. The script does not change source files.
+Run `python scripts/prepare_data.py` after obtaining the five original inputs. It extracts archives and records SHA-256 checksums. Original workbooks are legacy XLS; use xlrd to read them. Results and Amplification Data sheets contain instrument exports.

@@ -1,2 +1,5 @@
 *
 !.gitignore
+!schaffter_cpeb3/
+schaffter_cpeb3/*
+!schaffter_cpeb3/Schaffter_CPEB3_qPCR_well_results.csv
