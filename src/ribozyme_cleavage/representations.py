@@ -29,12 +29,15 @@ def load_model(
     **kwargs,
 ):
     """Load a pretrained nucleotide foundation model."""
-    return mb.load_model(
-        model_name,
-        model_version,
-        device=torch.device(device),
-        **kwargs,
-    )
+    # Upstream EmbeddingModel.__init__ disables autograd globally.
+    # Scope that side effect to model loading, including on failure.
+    with torch.no_grad():
+        return mb.load_model(
+            model_name,
+            model_version,
+            device=torch.device(device),
+            **kwargs,
+        )
 
 
 def embed_sequences(

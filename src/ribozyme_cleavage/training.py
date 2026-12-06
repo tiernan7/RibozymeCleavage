@@ -19,9 +19,14 @@ def make_dataloader(X, y, batch_size=32, shuffle=True):
     )
 
 
+@torch.enable_grad()
 def train_epoch(model, loader, optimizer, loss_fn, device):
     """Perform one epoch of gradient-based optimization."""
 
+    if torch.is_inference_mode_enabled():
+        raise RuntimeError('Training must run outside torch.inference_mode()')
+    if not any(p.requires_grad for p in model.parameters()):
+        raise ValueError('Prediction head has no trainable parameters')
     model.train()
     total_loss = 0.0
 
