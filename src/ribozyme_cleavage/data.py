@@ -233,3 +233,62 @@ def attach_construct_sequences(targets: pd.DataFrame, data_root: str | Path = DA
     if joined['sequence'].isna().any():
         raise ValueError('Missing verified sequence for one or more target constructs')
     return joined
+
+# Full-study processing using the authors' explicit plate map.
+FULL_ROOT = DATA_ROOT / "raw/schaffter_full/extracted"
+STUDY_SHEETS = {"3A": "Figure 3 Ro", "3C": "Figure 3 Rh", "4B": "Figure 4"}
+
+def load_study_plate_map(figure: str, root: str | Path = FULL_ROOT):
+    """Read the original experiment manifest; no inferred primer names."""
+    return pd.read_excel(Path(root) / "list_experiments_paths_final.xlsx",
+                         sheet_name=STUDY_SHEETS[figure])
+
+
+def estimate_study_cleavage(figure: str, root: str | Path = FULL_ROOT):
+    """Reproduce the authors' ideal-PCR estimator with population technical SD.
+
+    Reference: RT_qPCR_Rz_analysis_ave3.py, tech_rep_ave=1 branch.
+    Uses explicit well coordinates instead of assuming spreadsheet row order.
+    """
+    root = Path(root)
+    rows = []
+    for _, exp in load_study_plate_map(figure, root).iterrows():
+        path = root / str(exp["folder_path"]).replace(chr(92), "/") / str(exp["file_name"])
+        wells = pd.read_excel(path, sheet_name="Results", skiprows=35)
+        if wells["Well Position"].dropna().duplicated().any():
+            raise ValueError(f"Duplicate well positions: {path}")
+        ct = pd.to_numeric(wells.set_index("Well Position")["CT"], errors="coerce")
+        ref = str(exp["ref_well"]).split()
+        intact = str(exp["ref_well_u"]).split()
+        if len(ref) != 3 or len(intact) != 3 or int(exp["primers"]) != 2:
+            raise ValueError(f"Unexpected plate layout: {path}")
+        gpos = int(exp["G_pos"])
+        first_col = int(ref[0][1:])
+        def values(positions, offset):
+            names = [p[0] + str(first_col + offset) for p in positions]
+            out = ct.reindex(names).to_numpy(dtype=float)
+            if not np.isfinite(out).all():
+                raise ValueError(f"Missing or invalid Ct: {path}, {names}")
+            return out
+        uo, go = values(ref, 0), values(ref, gpos - 1)
+        uu, gu = values(intact, 0), values(intact, gpos - 1)
+        delta_g = gu.mean() - go.mean()
+        delta_u = uu.mean() - uo.mean()
+        ddct = delta_g - delta_u
+        frac = 2.0 ** (-ddct)
+        # Authors use np.std (ddof=0), unlike the earlier sample-SD implementation.
+        sigma = np.sqrt(sum(np.var(v, ddof=0) for v in (uo, go, uu, gu)))
+        rows.append(dict(figure=figure, construct=str(exp["Gate"]).replace("*", ""),
+                         workbook_replicate=int(exp["bio_rep"]), source_workbook=path.name,
+                         delta_ct_G=delta_g, delta_ct_U=delta_u, delta_delta_ct=ddct,
+                         sigma_ddct=sigma, fraction_intact=frac,
+                         fraction_cleaved=1-frac, sigma_fraction=np.log(2)*frac*sigma))
+    return pd.DataFrame(rows).sort_values(["construct", "workbook_replicate"]).reset_index(drop=True)
+
+
+def load_primary_ivt_targets(root: str | Path = FULL_ROOT):
+    """Return all Figure 3A/3C runs; cellular measurements remain separate."""
+    result = pd.concat([estimate_study_cleavage(f, root) for f in ("3A", "3C")], ignore_index=True)
+    if len(result) != 16 or result["construct"].nunique() != 8:
+        raise ValueError("Expected 16 runs for eight primary IVT constructs")
+    return result
