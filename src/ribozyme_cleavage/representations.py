@@ -95,3 +95,24 @@ def embed_dataframe(
     )
 
     return embedder.embed_dataset()
+
+
+def embed_rnafm_sequences(model, sequences: list[str]) -> torch.Tensor:
+    """Return one upstream mean-pooled RNA-FM vector per sequence, in input order."""
+    if not sequences:
+        raise ValueError("No sequences supplied")
+    rows = []
+    with torch.inference_mode():
+        for index, sequence in enumerate(sequences):
+            sequence = sequence.upper().replace("T", "U")
+            if not sequence or set(sequence) - set("ACGU"):
+                raise ValueError(f"Invalid RNA sequence at index {index}")
+            row = model.embed_sequence(sequence, agg_fn=torch.mean)
+            if not isinstance(row, torch.Tensor) or tuple(row.shape) != (1, 640):
+                raise ValueError(f"Expected RNA-FM embedding shape (1, 640) at index {index}")
+            row = row.detach().cpu()
+            if not torch.isfinite(row).all():
+                raise ValueError(f"Nonfinite RNA-FM embedding at index {index}")
+            rows.append(row)
+    # Concatenate outside inference_mode to produce an ordinary tensor for training.
+    return torch.cat(rows, dim=0)
