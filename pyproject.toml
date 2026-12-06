@@ -11,6 +11,7 @@ dependencies = ["numpy", "pandas", "scipy", "matplotlib", "openpyxl", "xlrd>=2.0
 [project.optional-dependencies]
 dev = ["pytest", "jupyterlab", "ipykernel"]
 ml = ["torch", "mrna-bench", "rna-fm==0.2.2"]
+structure = ["ViennaRNA>=2.7,<3"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -60,3 +60,5 @@ The verified working positive control pairs Zenodo record 16989562 (v1, MD5 f13a
 - `notebooks/nucleicbert_cpeb3_context.ipynb`: CPEB3-only reference-aligned 69-nt domains, controlled source-variant flank grafts, shuffled and PAD-relocation controls, and native domain/flank swaps. No fitted parameters; only native diagonal IVT activities are measured.
 
 The CPEB3 context notebook also includes a frozen positional-ID intervention (section 5), with a joint token/position permutation control and separately cached real/shuffled flank predictions. This is an exploratory intervention, not validated relative-position encoding.
+
+- `notebooks/structural_ensembles.ipynb`: independent ViennaRNA equilibrium structure analysis for all eight IVT transcripts, base-pair probability maps, marginal entropy, sampled cluster medoids, G3/G5 difference maps, and terminator sensitivity. Install with `python -m pip install 'ViennaRNA>=2.7,<3'`. Pseudoknots and cotranscriptional kinetics are not represented; these are not catalytic occupancy estimates.
