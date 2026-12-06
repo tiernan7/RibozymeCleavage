@@ -1,0 +1,45 @@
+# RibozymeCleavage
+
+Research workspace for context-dependent CPEB3 ribozyme cleavage, mechanistic assay modeling and RNA representation learning.
+
+## Setup (Python 3.12)
+
+Choose one:
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -U pip
+python -m pip install -e '.[dev,ml]'
+```
+Or:
+```bash
+conda env create -f environment.yml
+conda activate ribozyme-cleavage
+python -m pip install -e '.[dev,ml]'
+```
+
+For a platform-specific PyTorch build, use https://pytorch.org/get-started/locally/ before installing the extras. mRNABench base installation is for datasets/evaluation; model extras may require Linux/CUDA and compilation. See https://github.com/morrislab/mRNABench and https://taykhoomdalal.github.io/mRNABench/docs/quickstart/. Do not install CUDA model extras on macOS by default.
+
+```bash
+python scripts/check_env.py
+pytest
+jupyter lab
+```
+
+To keep benchmark weights and data local:
+```bash
+export MRNA_BENCH_DATA_PATH="$PWD/.local/mrnabench/data"
+export MRNA_BENCH_MODEL_WEIGHTS_PATH="$PWD/.local/mrnabench/weights"
+```
+
+## Data
+
+See [data documentation](data/README.md). Original measurements are not yet present: Drive currently exposes only the dataset guide. Obtain Supplementary File S3 from https://doi.org/10.1261/rna.080243.124 or recover the previously curated files. Place the curated archives and images in `data/raw/schaffter_cpeb3/` and run:
+
+```bash
+python scripts/prepare_data.py
+```
+
+Then use `ribozyme_cleavage.data.iter_workbooks` and `read_sheet` for pandas access. No sequence-to-function labels or cleavage fractions are inferred by this import. Keep raw measurements immutable; derive assay-specific targets only after checking controls and experimental conditions.
+
+`notebooks/` is for exploration; reusable code goes in `src/ribozyme_cleavage/`. Generated files and checkpoints stay out of version control. The MIT license applies to project code, not necessarily third-party data.
