@@ -36,10 +36,10 @@ def encode(tokenizer, sequence, max_length=1024):
     if not seq or set(seq)-set("ACGT") or len(seq)>max_length-2:
         raise ValueError("Expected unambiguous sequence within context limit")
     tokens = tokenizer.tokenize(seq)
-    if tokens != list(seq):
+    if [token.upper() for token in tokens] != list(seq):
         raise ValueError(f"Unexpected tokenizer segmentation: {tokens[:10]}")
     ids = tokenizer.convert_tokens_to_ids(tokens)
-    if tokenizer.unk_token_id in ids or 0 in ids:
+    if any(i is None or i in (0, tokenizer.vocab["[UNK]"]) for i in ids):
         raise ValueError("Unexpected unknown/pad nucleotide token")
     ids = [tokenizer.vocab["[CLS]"], *ids, tokenizer.vocab["[SEP]"]]
     return torch.tensor(ids+[0]*(max_length-len(ids)), dtype=torch.long)
