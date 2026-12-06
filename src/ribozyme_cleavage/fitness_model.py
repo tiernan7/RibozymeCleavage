@@ -1,0 +1,94 @@
+"""Frozen NucleicBERT CPEB3 fitness inference, matching upstream fitness preprocessing.
+
+Source: KIT-MBS/NucleicBERT, commit 93a75556fa5b3da78a09a5ea7689ca5a3691efbc.
+Checkpoint: Zenodo 16989562, fitness.ckpt. No fitting or fallback random weights.
+"""
+from pathlib import Path
+import sys
+import hashlib
+import numpy as np
+
+UPSTREAM_REV = "93a75556fa5b3da78a09a5ea7689ca5a3691efbc"
+CHECKPOINT_MD5 = "f13a46029a02d37077b5360e6a7dadc6"
+CHECKPOINT_URL = "https://zenodo.org/records/16989562/files/fitness.ckpt?download=1"
+CONFIG = dict(vocab_size=25, hidden_size=1024, num_attention_heads=32,
+              num_hidden_layers=32, dropout=0.1, max_length=1024,
+              position_embedding="learned")
+
+
+def check_checkpoint(path):
+    path = Path(path)
+    if not path.is_file():
+        raise FileNotFoundError(f"{path} missing; run scripts/setup_fitness.py")
+    md5 = hashlib.md5()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(8*1024*1024), b""):
+            md5.update(chunk)
+    if md5.hexdigest() != CHECKPOINT_MD5:
+        raise ValueError("Checkpoint checksum differs from the official Zenodo file")
+    return path
+
+
+def encode(tokenizer, sequence, max_length=1024):
+    """Mirror FitnessDataset.preprocess; never silently truncate inputs."""
+    import torch
+    seq = sequence.upper().replace("U", "T")
+    if not seq or set(seq)-set("ACGT") or len(seq)>max_length-2:
+        raise ValueError("Expected unambiguous sequence within context limit")
+    tokens = tokenizer.tokenize(seq)
+    if tokens != list(seq):
+        raise ValueError(f"Unexpected tokenizer segmentation: {tokens[:10]}")
+    ids = tokenizer.convert_tokens_to_ids(tokens)
+    if tokenizer.unk_token_id in ids or 0 in ids:
+        raise ValueError("Unexpected unknown/pad nucleotide token")
+    ids = [tokenizer.vocab["[CLS]"], *ids, tokenizer.vocab["[SEP]"]]
+    return torch.tensor(ids+[0]*(max_length-len(ids)), dtype=torch.long)
+
+
+def load_fitness(source, checkpoint, device="cpu"):
+    import torch
+    from transformers import PreTrainedTokenizerFast
+    import subprocess
+    source = Path(source).resolve()
+    rev = subprocess.check_output(["git","-C",str(source),"rev-parse","HEAD"],text=True).strip()
+    if rev != UPSTREAM_REV:
+        raise ValueError(f"Expected upstream source {UPSTREAM_REV}, got {rev}")
+    checkpoint = check_checkpoint(checkpoint)
+    sys.path.insert(0,str(source))
+    from nucleicbert.models.bert import BERT
+    from nucleicbert.downstream.fitnessmodule import BERTWithFitnessPredictor
+    tokenizer = PreTrainedTokenizerFast(tokenizer_file=str(source/"nucleicbert/tokenizers/noncoding_seqs.json"))
+    # Load only safe tensor/primitive checkpoint data, mapped to CPU.
+    payload = torch.load(checkpoint, map_location="cpu", weights_only=True, mmap=True)
+    state = payload.get("state_dict", payload)
+    if not isinstance(state, dict):
+        raise ValueError("Expected a Lightning state_dict or raw state dictionary")
+    # Lightning wrapper registers the backbone twice (bert and model.bert).
+    # Keep the complete trained model namespace, including its fitness head.
+    if any(k.startswith("model.fitness_head.") for k in state):
+        state = {k[len("model."):]:v for k,v in state.items() if k.startswith("model.")}
+    model = BERTWithFitnessPredictor(BERT(**CONFIG), CONFIG["hidden_size"])
+    model.load_state_dict(state, strict=True)
+    del state, payload
+    model.requires_grad_(False).eval().to(device)
+    return model, tokenizer
+
+
+def predict(model, tokenizer, sequences):
+    """One sequence at a time, preserving training padding and trained CLS head.
+
+    The upstream forward requests attention matrices it never uses. Skip their
+    materialization but keep the same encoder, CLS pooling and head.
+    """
+    import torch
+    device = next(model.parameters()).device
+    scores = []
+    with torch.inference_mode():
+        for sequence in sequences:
+            ids = encode(tokenizer,sequence).unsqueeze(0).to(device)
+            hidden, _, _ = model.bert.encoder(ids, need_weights=False)
+            value = model.fitness_head(hidden[:,0]).item()
+            if not np.isfinite(value):
+                raise ValueError("Nonfinite fitness prediction")
+            scores.append(value)
+    return np.asarray(scores)
