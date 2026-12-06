@@ -119,3 +119,38 @@ def embed_rnafm_sequences(model, sequences: list[str]) -> torch.Tensor:
             rows.append(row)
     # Concatenate outside inference_mode to produce an ordinary tensor for training.
     return torch.cat(rows, dim=0)
+
+
+def rnafm_token_embeddings(encoder, sequences, layers=(0, 4, 8, 12)):
+    """Full-context nucleotide-only representations, with special tokens removed after inference."""
+    layers = tuple(dict.fromkeys(layers))
+    if not layers or any(layer < 0 or layer > 12 for layer in layers):
+        raise ValueError("RNA-FM layers must lie in 0..12")
+    converter = encoder.batch_converter
+    alphabet = converter.alphabet
+    if alphabet.k_mer != 1:
+        raise ValueError("Expected nucleotide-level RNA-FM tokenizer")
+    start = int(alphabet.prepend_bos)
+    end_tokens = int(alphabet.append_eos)
+    result = {layer: [] for layer in layers}
+    encoder.model.eval()
+    for sequence in sequences:
+        sequence = sequence.upper().replace("T", "U")
+        if not sequence or set(sequence) - set("ACGU"):
+            raise ValueError("Invalid RNA sequence")
+        _, _, tokens = converter([("", sequence)])
+        if tokens.shape != (1, len(sequence)+start+end_tokens):
+            raise ValueError("Unexpected tokenizer shape")
+        if tokens.shape[1] > encoder.max_length:
+            raise ValueError("Sequence exceeds RNA-FM context; do not silently chunk")
+        expected = torch.tensor([alphabet.get_idx(base) for base in sequence])
+        if not torch.equal(tokens[0, start:start+len(sequence)].cpu(), expected):
+            raise ValueError("Token-to-nucleotide alignment failed")
+        with torch.no_grad():
+            output = encoder.model(tokens.to(encoder.device), repr_layers=list(layers))
+            for layer in layers:
+                row = output["representations"][layer][0, start:start+len(sequence)].detach().cpu()
+                if row.shape != (len(sequence), 640) or not torch.isfinite(row).all():
+                    raise ValueError(f"Invalid token representations at layer {layer}")
+                result[layer].append(row)
+    return result
