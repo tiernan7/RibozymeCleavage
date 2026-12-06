@@ -51,4 +51,8 @@ Then use `ribozyme_cleavage.data.iter_workbooks` and `read_sheet` for pandas acc
 
 - `notebooks/bayesian_cleavage_transfer.ipynb`: frozen NucleicBERT CPEB3 fitness checkpoint and two-parameter Bayesian calibration. Run `python scripts/setup_fitness.py` for the pinned source and official 4.9 GB checkpoint; install `transformers pytorch-lightning torchmetrics` if missing. See notebook for score semantics, padding and transfer caveats.
 
-- `notebooks/nucleicbert_positive_control.ipynb`: source-assay positive control using the Beck CPEB3 dataset from RNAGym (small parquet download, requires pyarrow if not already installed). Checks exact upstream tokenization and forward parity before scoring 24 variants. The original NucleicBERT held-out split is not available in the pinned source; this is not a held-out reproduction. Reuses the existing fitness checkpoint.
+- `notebooks/nucleicbert_original_phylo.ipynb`: source-assay positive control using the original Beck/Bendixsen CPEB3 phylogenetic library, full 69-nt sequences and checked replicate labels. Exact benchmark split remains unknown; this is not held-out reproduction. The earlier RNAGym diagnostic is retained in Git history only.
+
+### NucleicBERT checkpoint provenance
+
+The verified working positive control pairs Zenodo record 16989562 (v1, MD5 f13a46029a02d37077b5360e6a7dadc6) with upstream revision 7eb076753bbe951ce128c49accb38d370462aaee (September 2, 2025). The December 4, 2026 encoder changed its attention-mask operation and is incompatible with our established v1 baseline. Both active fitness notebooks now use the same pinned loader. Run `python scripts/setup_fitness.py` after pulling, even if the checkpoint is already downloaded; it checks out the historical source and reuses existing verified weights. Restart the kernel after the source migration. The transfer notebook uses a revision-specific score cache; older scores remain on disk for provenance but are never read by the new notebook.

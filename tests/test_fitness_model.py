@@ -17,3 +17,9 @@ def test_invalid_sequence():
     pytest.importorskip("torch")
     with pytest.raises(ValueError):
         encode(LowercaseTokenizer(),"ACGN",8)
+
+
+def test_checkpoint_source_pair():
+    from ribozyme_cleavage import fitness_model
+    assert fitness_model.UPSTREAM_REV == "7eb076753bbe951ce128c49accb38d370462aaee"
+    assert fitness_model.CHECKPOINT_MD5 == "f13a46029a02d37077b5360e6a7dadc6"
