@@ -292,3 +292,21 @@ def load_primary_ivt_targets(root: str | Path = FULL_ROOT):
     if len(result) != 16 or result["construct"].nunique() != 8:
         raise ValueError("Expected 16 runs for eight primary IVT constructs")
     return result
+
+
+def load_plasmid_sequences(data_root: str | Path = DATA_ROOT):
+    """Load explicitly labeled pre-terminator insert proxies."""
+    table = pd.read_csv(Path(data_root) / "sequences/plasmid_constructs.csv")
+    if (table["construct"].duplicated().any()
+            or not table["sequence"].str.fullmatch("[ACGU]{149}").fillna(False).all()
+            or not table["sequence_kind"].eq("plasmid_insert_proxy").all()):
+        raise ValueError("Invalid plasmid insert records")
+    return table
+
+
+def attach_plasmid_sequences(targets: pd.DataFrame, data_root: str | Path = DATA_ROOT):
+    """Return matched targets and unmatched targets separately, never silently drop runs."""
+    joined = targets.merge(load_plasmid_sequences(data_root), on="construct",
+                           how="left", validate="many_to_one")
+    missing = joined["sequence"].isna()
+    return joined.loc[~missing].copy(), joined.loc[missing].copy()
