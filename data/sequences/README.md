@@ -1,7 +1,7 @@
 # Construct sequences
 
-Source: Alperovich et al. (2025), https://doi.org/10.1261/rna.080243.124; original data https://doi.org/10.5281/zenodo.14918362.
+Primary source: Alperovich et al. (2025), Supplemental File S1.xlsx, sheet `eBlock DNA`, column C, rows 4, 7, 10, 13, 16, 19, 22, 25; https://doi.org/10.1261/rna.080243.124.
 
-`plasmid_constructs.csv` contains four reproducible 149-nt RNA insert proxies extracted from pET-G1/G2/G3/G5, bases 2862–3010 inclusive. The annotated T7 promoter ends immediately before the initiating GGG; the terminator begins at 3011. The terminator is excluded, although its sequence may be transcribed in cells. These are not verified exact IVT or cellular transcript sequences. Regenerate with `python scripts/extract_plasmid_sequences.py`.
+`cpeb3_constructs.csv` (legacy filename) now contains all eight active IVT constructs. The `sequence` column is the coding strand between the T7 promoter motif TAATACGACTCACTATA and shared terminator motif AGCATAACCCCTTGGGGCCTCTAAACGGGTCTTGAGGGGTTTTTTG, converted T→U. The alternate `sequence_with_terminator` retains that entire uppercase terminator region, not a measured termination endpoint. Lowercase cloning flanks are excluded from both representations. G1h* is normalized to G1h for joining. G2h starts GAC, not GGG; preserve the original sequence.
 
-`cpeb3_constructs.csv` is reserved for verified IVT template sequences and remains empty. G4, G6, G1h and G2h have no corresponding active plasmid in S3. The notebook explicitly reports unmatched constructs instead of failing or inventing sequences.
+The four original plasmid inserts (G1, G2, G3, G5) match the S1 pre-terminator regions exactly. `plasmid_constructs.csv` and its extraction script remain as independent provenance. The primary notebook now joins all eight S1-derived records. Exact RNA 3′ ends are not experimentally verified here.
